@@ -1,1 +1,72 @@
-const products=[{name:"GHK-Cu",dose:"50",category:"Peptídeos",description:"Peptídeo apresentado em formato de pó liofilizado.",price:"R$ 189,00",badge:"EM DESTAQUE",kind:"Peptídeo"},{name:"KLOW",dose:"80",category:"Peptídeos",description:"Apresentação demonstrativa para o catálogo Biovibe.",price:"R$ 329,00",badge:"NOVO",kind:"Peptídeo"},{name:"Retatrutide",dose:"10",category:"Pesquisa",description:"Item ilustrativo para demonstração da seleção coletiva.",price:"R$ 259,00",badge:"POPULAR",kind:"Pesquisa"},{name:"Tirzepatide",dose:"10",category:"Pesquisa",description:"Produto demonstrativo com apresentação individual.",price:"R$ 219,00",badge:"",kind:"Pesquisa"},{name:"BPC-157",dose:"5",category:"Peptídeos",description:"Exemplo de produto que poderá compor um grupo.",price:"R$ 149,00",badge:"",kind:"Peptídeo"},{name:"TB-500",dose:"5",category:"Peptídeos",description:"Item ilustrativo com seleção por apresentação.",price:"R$ 169,00",badge:"",kind:"Peptídeo"}];let activeCategory="Todos";const grid=document.querySelector("#product-grid");const search=document.querySelector("#product-search");function renderProducts(){const q=search.value.trim().toLowerCase();const visible=products.filter(p=>(activeCategory==="Todos"||p.category===activeCategory)&&(p.name.toLowerCase().includes(q)||p.description.toLowerCase().includes(q)));document.querySelector("#results-count").textContent=visible.length.toString().padStart(2,"0")+" produtos";grid.innerHTML=visible.length?visible.map((p,i)=>'<article class="product-card"><div class="product-visual">'+(p.badge?'<span class="product-badge">'+p.badge+'</span>':"")+'<div class="mini-vial"><div class="mini-cap"></div><div class="mini-neck"></div><div class="mini-label"><span class="mini-logo">BIOVIBE</span><span class="mini-sub">PEPTIDES</span><b class="mini-name">'+p.name.toUpperCase()+'</b><strong class="mini-dose">'+p.dose+'<small>MG</small></strong><small class="mini-kind">LYOPHILIZED POWDER</small></div></div></div><div class="product-info"><span class="product-category">'+p.category+'</span><h3>'+p.name+'</h3><p class="product-description">'+p.description+'</p><div class="product-bottom"><div class="product-price"><small>Valor demonstrativo</small><strong>'+p.price+'</strong></div><button class="add-btn" aria-label="Selecionar '+p.name+'" data-product="'+p.name+'">+</button></div></div></article>').join(""):'<div class="empty-state">Nenhum produto encontrado. Tente outra busca.</div>';grid.querySelectorAll(".add-btn").forEach(btn=>btn.addEventListener("click",()=>openAuth("register", "Para selecionar "+btn.dataset.product+", crie seu acesso à plataforma.")));}document.querySelectorAll(".filter-chip").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".filter-chip").forEach(b=>b.classList.remove("active"));btn.classList.add("active");activeCategory=btn.dataset.category;renderProducts()}));search.addEventListener("input",renderProducts);renderProducts();const modal=document.querySelector("#auth-modal");const form=document.querySelector("#auth-form");let authMode="login";function openAuth(mode,message=""){authMode=mode;const register=mode==="register";document.querySelector("#auth-title").textContent=register?"Crie sua conta":"Acesse sua conta";document.querySelector("#auth-description").textContent=register?"Cadastre-se para participar dos grupos Biovibe.":"Entre para acompanhar seus grupos e seleções.";form.elements.name.hidden=!register;form.elements.name.required=register;form.elements.password.autocomplete=register?"new-password":"current-password";document.querySelector("#auth-submit").innerHTML=(register?"Criar conta":"Entrar")+' <span>→</span>';document.querySelector("#auth-switch").innerHTML=register?'Já tem uma conta? <button type="button" data-switch="login">Entrar</button>':'Ainda não tem conta? <button type="button" data-switch="register">Criar conta</button>';document.querySelector("#demo-message").textContent=message;modal.hidden=false;document.body.style.overflow="hidden";}function closeAuth(){modal.hidden=true;document.body.style.overflow="";}document.querySelectorAll("[data-open-auth]").forEach(el=>el.addEventListener("click",e=>{e.preventDefault();openAuth(el.dataset.openAuth)}));document.querySelector(".modal-close").addEventListener("click",closeAuth);modal.addEventListener("click",e=>{if(e.target===modal)closeAuth()});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)closeAuth()});document.querySelector("#auth-switch").addEventListener("click",e=>{if(e.target.dataset.switch)openAuth(e.target.dataset.switch)});form.addEventListener("submit",e=>{e.preventDefault();document.querySelector("#demo-message").textContent="Interface demonstrativa: a autenticação será ativada quando conectarmos o Supabase.";});document.querySelector(".menu-toggle").addEventListener("click",()=>{const nav=document.querySelector(".desktop-nav");const open=nav.style.display==="flex";nav.style.cssText=open?"":"display:flex;position:absolute;z-index:10;top:104px;left:12px;right:12px;padding:20px;background:white;border:1px solid #e4e9f0;border-radius:10px;box-shadow:0 12px 35px #061a3c22;flex-direction:column;gap:18px"});
+const products=[
+{name:"GHK-Cu",dose:"50",category:"Peptídeos",description:"Peptídeo apresentado em frasco com 50 mg de material em pó liofilizado. Esta ficha demonstra como a plataforma exibirá a identificação, a apresentação e as informações de cada item.",price:"R$ 189,00",badge:"EM DESTAQUE"},
+{name:"KLOW",dose:"80",category:"Peptídeos",description:"Apresentação demonstrativa KLOW com 80 mg em pó liofilizado. A descrição, os dados técnicos e os documentos específicos poderão ser cadastrados e revisados pela administração do grupo.",price:"R$ 329,00",badge:"NOVO"},
+{name:"Retatrutide",dose:"10",category:"Pesquisa",description:"Item de catálogo demonstrativo com apresentação de 10 mg. Esta página não contém instruções de uso ou alegações de eficácia; consulte a documentação técnica correspondente ao lote.",price:"R$ 259,00",badge:"POPULAR"},
+{name:"Tirzepatide",dose:"10",category:"Pesquisa",description:"Produto demonstrativo com apresentação de 10 mg em pó liofilizado. As informações completas do produto e os documentos aplicáveis serão disponibilizados na ficha oficial.",price:"R$ 219,00",badge:""},
+{name:"BPC-157",dose:"5",category:"Peptídeos",description:"Exemplo de produto para demonstrar a ficha individual do catálogo, com identificação da apresentação e espaço para informações técnicas verificadas.",price:"R$ 149,00",badge:""},
+{name:"TB-500",dose:"5",category:"Peptídeos",description:"Item ilustrativo de 5 mg para demonstrar a navegação entre produtos. A descrição final deverá ser preenchida com dados técnicos e documentação confirmados.",price:"R$ 169,00",badge:""}
+];
+let activeCategory="Todos";
+const grid=document.querySelector("#product-grid");
+const search=document.querySelector("#product-search");
+const productModal=document.querySelector("#product-modal");
+const authModal=document.querySelector("#auth-modal");
+const authForm=document.querySelector("#auth-form");
+let selectedProduct=null;
+function renderProducts(){
+ const q=search.value.trim().toLowerCase();
+ const visible=products.filter(p=>(activeCategory==="Todos"||p.category===activeCategory)&&(p.name.toLowerCase().includes(q)||p.description.toLowerCase().includes(q)));
+ document.querySelector("#results-count").textContent=visible.length.toString().padStart(2,"0")+" produtos";
+ grid.innerHTML=visible.length?visible.map(p=>'<article class="product-card" tabindex="0" role="button" aria-label="Ver detalhes de '+p.name+'" data-product="'+p.name+'"><div class="product-visual">'+(p.badge?'<span class="product-badge">'+p.badge+'</span>':"")+'<div class="mini-vial"><div class="mini-cap"></div><div class="mini-neck"></div><div class="mini-label"><span class="mini-logo">BIOVIBE</span><span class="mini-sub">PEPTIDES</span><b class="mini-name">'+p.name.toUpperCase()+'</b><strong class="mini-dose">'+p.dose+'<small>MG</small></strong><small class="mini-kind">LYOPHILIZED POWDER</small></div></div></div><div class="product-info"><span class="product-category">'+p.category+'</span><h3>'+p.name+'</h3><p class="product-description">'+p.description+'</p><div class="product-bottom"><div class="product-price"><small>Valor demonstrativo</small><strong>'+p.price+'</strong></div><span class="view-details">Ver detalhes <b>↗</b></span></div></div></article>').join(""):'<div class="empty-state">Nenhum produto encontrado. Tente outra busca.</div>';
+ grid.querySelectorAll(".product-card").forEach(card=>{
+  const open=()=>showProduct(card.dataset.product);
+  card.addEventListener("click",open);
+  card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
+ });
+}
+function showProduct(name){
+ selectedProduct=products.find(p=>p.name===name);
+ if(!selectedProduct)return;
+ document.querySelector("#detail-name").textContent=selectedProduct.name;
+ document.querySelector("#detail-vial-name").textContent=selectedProduct.name.toUpperCase();
+ document.querySelector("#detail-vial-dose").innerHTML=selectedProduct.dose+"<small>MG</small>";
+ document.querySelector("#detail-category").textContent=selectedProduct.category;
+ document.querySelector("#detail-description").textContent=selectedProduct.description;
+ document.querySelector("#detail-dose").textContent=selectedProduct.dose+" mg";
+ document.querySelector("#detail-price").textContent=selectedProduct.price;
+ productModal.hidden=false;
+ document.body.style.overflow="hidden";
+ document.querySelector("#product-modal-close").focus();
+}
+function closeProduct(){productModal.hidden=true;document.body.style.overflow="";}
+document.querySelector("#product-modal-close").addEventListener("click",closeProduct);
+productModal.addEventListener("click",e=>{if(e.target===productModal)closeProduct()});
+document.querySelector("#detail-interest").addEventListener("click",()=>{const name=selectedProduct?.name||"este produto";closeProduct();openAuth("register","Crie seu acesso para demonstrar interesse em "+name+".")});
+document.querySelectorAll(".filter-chip").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".filter-chip").forEach(b=>b.classList.remove("active"));btn.classList.add("active");activeCategory=btn.dataset.category;renderProducts()}));
+search.addEventListener("input",renderProducts);
+renderProducts();
+function openAuth(mode,message=""){
+ const register=mode==="register";
+ document.querySelector("#auth-title").textContent=register?"Crie sua conta":"Acesse sua conta";
+ document.querySelector("#auth-description").textContent=register?"Cadastre-se para participar dos grupos Biovibe.":"Entre para acompanhar seus grupos e seleções.";
+ authForm.elements.name.hidden=!register;
+ authForm.elements.name.required=register;
+ authForm.elements.password.autocomplete=register?"new-password":"current-password";
+ document.querySelector("#auth-submit").innerHTML=(register?"Criar conta":"Entrar")+' <span>→</span>';
+ document.querySelector("#auth-switch").innerHTML=register?'Já tem uma conta? <button type="button" data-switch="login">Entrar</button>':'Ainda não tem conta? <button type="button" data-switch="register">Criar conta</button>';
+ document.querySelector("#demo-message").textContent=message;
+ authModal.hidden=false;
+ document.body.style.overflow="hidden";
+}
+function closeAuth(){authModal.hidden=true;document.body.style.overflow="";}
+document.querySelectorAll("[data-open-auth]").forEach(el=>el.addEventListener("click",e=>{e.preventDefault();openAuth(el.dataset.openAuth)}));
+document.querySelector(".modal-close").addEventListener("click",closeAuth);
+authModal.addEventListener("click",e=>{if(e.target===authModal)closeAuth()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!productModal.hidden)closeProduct();else if(!authModal.hidden)closeAuth()}});
+document.querySelector("#auth-switch").addEventListener("click",e=>{if(e.target.dataset.switch)openAuth(e.target.dataset.switch)});
+authForm.addEventListener("submit",e=>{e.preventDefault();document.querySelector("#demo-message").textContent="Interface demonstrativa: a autenticação será ativada quando conectarmos o Supabase."});
+document.querySelector(".menu-toggle").addEventListener("click",()=>{
+ const nav=document.querySelector(".desktop-nav");
+ const open=nav.style.display==="flex";
+ nav.style.cssText=open?"":"display:flex;position:absolute;z-index:10;top:104px;left:12px;right:12px;padding:20px;background:white;border:1px solid #e4e9f0;border-radius:10px;box-shadow:0 12px 35px #061a3c22;flex-direction:column;gap:18px";
+});
