@@ -45,7 +45,9 @@ document.querySelector("#detail-interest").addEventListener("click",()=>{const n
 document.querySelectorAll(".filter-chip").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".filter-chip").forEach(b=>b.classList.remove("active"));btn.classList.add("active");activeCategory=btn.dataset.category;renderProducts()}));
 search.addEventListener("input",renderProducts);
 renderProducts();
+let authMode="login";
 function openAuth(mode,message=""){
+ authMode=mode;
  const register=mode==="register";
  document.querySelector("#auth-title").textContent=register?"Crie sua conta":"Acesse sua conta";
  document.querySelector("#auth-description").textContent=register?"Cadastre-se para participar dos grupos Biovibe.":"Entre para acompanhar seus grupos e seleções.";
