@@ -64,7 +64,7 @@ document.querySelector(".modal-close").addEventListener("click",closeAuth);
 authModal.addEventListener("click",e=>{if(e.target===authModal)closeAuth()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!productModal.hidden)closeProduct();else if(!authModal.hidden)closeAuth()}});
 document.querySelector("#auth-switch").addEventListener("click",e=>{if(e.target.dataset.switch)openAuth(e.target.dataset.switch)});
-authForm.addEventListener("submit",e=>{e.preventDefault();document.querySelector("#demo-message").textContent="Interface demonstrativa: a autenticação será ativada quando conectarmos o Supabase."});
+authForm.addEventListener("submit",e=>{e.preventDefault();if(authMode==="login"){const phone=authForm.elements.phone.value.replace(/\\D/g,"");const password=authForm.elements.password.value;if(phone==="6599990000"&&password==="biovibe123"){sessionStorage.setItem("biovibe-demo-auth","yes");window.location.href="cliente.html"}else{document.querySelector("#demo-message").textContent="Acesso demonstrativo: telefone 6599990000 e senha biovibe123."}}else{document.querySelector("#demo-message").textContent="Cadastro demonstrativo. A criação de contas será ativada com o Supabase."}});
 document.querySelector(".menu-toggle").addEventListener("click",()=>{
  const nav=document.querySelector(".desktop-nav");
  const open=nav.style.display==="flex";
