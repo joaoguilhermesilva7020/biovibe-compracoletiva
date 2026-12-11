@@ -1,3 +1,5 @@
+function formatBrazilPhone(value){const digits=String(value).replace(/[^0-9]/g,"").slice(0,11);const area=digits.slice(0,2);const number=digits.slice(2);if(!digits)return "";if(digits.length<=2)return "("+area;if(digits.length<=6)return "("+area+") "+number;if(digits.length<=10)return "("+area+") "+number.slice(0,4)+"-"+number.slice(4);return "("+area+") "+number.slice(0,5)+"-"+number.slice(5)}
+function setupPhoneMask(input){if(!input)return;input.type="tel";input.inputMode="numeric";input.maxLength=15;input.placeholder="(99) 99999-9999";input.value=formatBrazilPhone(input.value);input.addEventListener("input",()=>{input.value=formatBrazilPhone(input.value)})}
 const products=[
 {name:"GHK-Cu",dose:"50",category:"Peptídeos",description:"Peptídeo apresentado em frasco com 50 mg de material em pó liofilizado. Esta ficha demonstra como a plataforma exibirá a identificação, a apresentação e as informações de cada item.",price:"R$ 189,00",badge:"EM DESTAQUE"},
 {name:"KLOW",dose:"80",category:"Peptídeos",description:"Apresentação demonstrativa KLOW com 80 mg em pó liofilizado. A descrição, os dados técnicos e os documentos específicos poderão ser cadastrados e revisados pela administração do grupo.",price:"R$ 329,00",badge:"NOVO"},
@@ -12,6 +14,7 @@ const search=document.querySelector("#product-search");
 const productModal=document.querySelector("#product-modal");
 const authModal=document.querySelector("#auth-modal");
 const authForm=document.querySelector("#auth-form");
+setupPhoneMask(authForm.elements.phone);
 let selectedProduct=null;
 function renderProducts(){
  const q=search.value.trim().toLowerCase();
