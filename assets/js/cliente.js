@@ -1,6 +1,10 @@
+function formatBrazilPhone(value){const digits=String(value).replace(/[^0-9]/g,"").slice(0,11);const area=digits.slice(0,2);const number=digits.slice(2);if(!digits)return "";if(digits.length<=2)return "("+area;if(digits.length<=6)return "("+area+") "+number;if(digits.length<=10)return "("+area+") "+number.slice(0,4)+"-"+number.slice(4);return "("+area+") "+number.slice(0,5)+"-"+number.slice(5)}
+function setupPhoneMask(input){if(!input)return;input.type="tel";input.inputMode="numeric";input.maxLength=15;input.placeholder="(99) 99999-9999";input.value=formatBrazilPhone(input.value);input.addEventListener("input",()=>{input.value=formatBrazilPhone(input.value)})}
 const demoPhone="6599990000",demoPassword="biovibe123";
 const loginWrap=document.querySelector("#portal-login"),portalApp=document.querySelector("#portal-app"),loginForm=document.querySelector("#portal-login-form");
 const STORE="biovibe-participant-data";
+setupPhoneMask(loginForm.elements.phone);
+setupPhoneMask(document.querySelector("#profile-form")?.elements.phone);
 const groups={
  collective:{name:"Biovibe Collective 01",code:"BIOVIBE · 001",date:"31 de dezembro de 2026",status:"Aberto",products:[["GHK-Cu","50 mg","R$ 189,00"],["KLOW","80 mg","R$ 329,00"],["Retatrutide","10 mg","R$ 259,00"],["Tirzepatide","10 mg","R$ 219,00"],["BPC-157","5 mg","R$ 149,00"],["TB-500","5 mg","R$ 169,00"]]},
  select:{name:"Biovibe Select 02",code:"BIOVIBE · 002",date:"15 de janeiro de 2027",status:"Em processamento",products:[["GHK-Cu","50 mg","R$ 189,00"],["BPC-157","5 mg","R$ 149,00"],["TB-500","5 mg","R$ 169,00"],["KLOW","80 mg","R$ 329,00"]]}
