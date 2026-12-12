@@ -26,3 +26,17 @@
 body.modal-open{overflow:hidden}
 @keyframes adminModalIn{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:650px){.admin-heading-actions,.admin-inline-actions{width:100%;align-items:stretch}.admin-heading-actions .btn,.admin-inline-actions .btn{flex:1}.admin-inline-actions .admin-search{max-width:none;flex:1}.admin-add-group-item{align-items:stretch;flex-direction:column}.admin-modal{padding:10px}.admin-modal-dialog{padding:20px 16px;max-height:94vh}.admin-modal-dialog .admin-form-grid{grid-template-columns:1fr}.admin-modal-dialog .span-2{grid-column:auto}}
+
+/* Bulk add group presentations */
+.admin-multi-select-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.admin-multi-select-heading label,.admin-price-heading{font-weight:750;color:#23334a}
+.admin-multi-select{width:100%;min-height:190px;border:1px solid #d9e1eb;border-radius:10px;padding:8px;background:#fff;color:#26364b}
+.admin-multi-select option{padding:8px;border-radius:5px}
+.admin-selected-prices{display:grid;gap:8px}
+.admin-selected-price-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,210px);align-items:center;gap:14px;padding:11px 13px;border:1px solid #e3e9f0;border-radius:9px;background:#fafbfd}
+.admin-selected-price-row strong,.admin-selected-price-row small{display:block}
+.admin-selected-price-row strong{font-size:13px;color:#23334a}
+.admin-selected-price-row small{font-size:11px;color:#78869a;margin-top:3px}
+.admin-selected-price-row label{font-size:11px;color:#637188}
+.admin-selected-price-row input{display:block;width:100%;margin-top:4px;padding:8px;border:1px solid #d9e1eb;border-radius:7px}
+@media(max-width:600px){.admin-selected-price-row{grid-template-columns:1fr}.admin-multi-select-heading{align-items:flex-start}}
