@@ -52,39 +52,6 @@ function showProduct(id){
  productModal.hidden=false;document.body.style.overflow="hidden";document.querySelector("#product-modal-close").focus();
 }
 
-let activeCategory="Todos";
-const grid=document.querySelector("#product-grid");
-const search=document.querySelector("#product-search");
-const productModal=document.querySelector("#product-modal");
-const authModal=document.querySelector("#auth-modal");
-const authForm=document.querySelector("#auth-form");
-setupPhoneMask(authForm.elements.phone);
-let selectedProduct=null;
-function renderProducts(){
- const q=search.value.trim().toLowerCase();
- const visible=products.filter(p=>(activeCategory==="Todos"||p.category===activeCategory)&&(p.name.toLowerCase().includes(q)||p.description.toLowerCase().includes(q)));
- document.querySelector("#results-count").textContent=visible.length.toString().padStart(2,"0")+" produtos";
- grid.innerHTML=visible.length?visible.map(p=>'<article class="product-card" tabindex="0" role="button" aria-label="Ver detalhes de '+p.name+'" data-product="'+p.name+'"><div class="product-visual">'+(p.badge?'<span class="product-badge">'+p.badge+'</span>':"")+'<div class="mini-vial"><div class="mini-cap"></div><div class="mini-neck"></div><div class="mini-label"><span class="mini-logo">BIOVIBE</span><span class="mini-sub">PEPTIDES</span><b class="mini-name">'+p.name.toUpperCase()+'</b><strong class="mini-dose">'+p.dose+'<small>MG</small></strong><small class="mini-kind">LYOPHILIZED POWDER</small></div></div></div><div class="product-info"><span class="product-category">'+p.category+'</span><h3>'+p.name+'</h3><p class="product-description">'+p.description+'</p><div class="product-bottom"><div class="product-price"><small>Valor demonstrativo</small><strong>'+p.price+'</strong></div><span class="view-details">Ver detalhes <b>↗</b></span></div></div></article>').join(""):'<div class="empty-state">Nenhum produto encontrado. Tente outra busca.</div>';
- grid.querySelectorAll(".product-card").forEach(card=>{
-  const open=()=>showProduct(card.dataset.product);
-  card.addEventListener("click",open);
-  card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
- });
-}
-function showProduct(name){
- selectedProduct=products.find(p=>p.name===name);
- if(!selectedProduct)return;
- document.querySelector("#detail-name").textContent=selectedProduct.name;
- document.querySelector("#detail-vial-name").textContent=selectedProduct.name.toUpperCase();
- document.querySelector("#detail-vial-dose").innerHTML=selectedProduct.dose+"<small>MG</small>";
- document.querySelector("#detail-category").textContent=selectedProduct.category;
- document.querySelector("#detail-description").textContent=selectedProduct.description;
- document.querySelector("#detail-dose").textContent=selectedProduct.dose+" mg";
- document.querySelector("#detail-price").textContent=selectedProduct.price;
- productModal.hidden=false;
- document.body.style.overflow="hidden";
- document.querySelector("#product-modal-close").focus();
-}
 function closeProduct(){productModal.hidden=true;document.body.style.overflow="";}
 document.querySelector("#product-modal-close").addEventListener("click",closeProduct);
 productModal.addEventListener("click",e=>{if(e.target===productModal)closeProduct()});
