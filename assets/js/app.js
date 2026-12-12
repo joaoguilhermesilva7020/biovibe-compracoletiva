@@ -2,7 +2,7 @@ function phoneToE164(value){const digits=String(value).replace(/\D/g,"");if(digi
 function formatBrazilPhone(value){let digits=String(value).replace(/\D/g,"");if(digits.startsWith("55")&&digits.length>=12)digits=digits.slice(2);digits=digits.slice(0,11);const area=digits.slice(0,2),number=digits.slice(2);if(!digits)return "";if(digits.length<=2)return "("+area;if(digits.length<=6)return "("+area+") "+number;if(digits.length<=10)return "("+area+") "+number.slice(0,4)+"-"+number.slice(4);return "("+area+") "+number.slice(0,5)+"-"+number.slice(5)}
 function setupPhoneMask(input){if(!input)return;input.type="tel";input.inputMode="numeric";input.maxLength=15;input.placeholder="(99) 99999-9999";input.value=formatBrazilPhone(input.value);input.addEventListener("input",()=>{input.value=formatBrazilPhone(input.value)});}
 let products=[];
-let activeCategory="Todos";
+
 const grid=document.querySelector("#product-grid");
 const search=document.querySelector("#product-search");
 const productModal=document.querySelector("#product-modal");
