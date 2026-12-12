@@ -30,7 +30,7 @@ loginForm.addEventListener('submit',async e=>{e.preventDefault();const b=$('butt
 $('#admin-logout').addEventListener('click',signOut);$('#denied-logout').addEventListener('click',signOut);
 sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){currentAdmin=null;showLogin();}else if(event==='SIGNED_IN'&&session){setTimeout(()=>verifyAdmin().catch(e=>showLogin(e.message)),0);}});
 $$('.admin-tabs button').forEach(btn=>btn.addEventListener('click',()=>{$$('.admin-tabs button').forEach(x=>x.classList.toggle('active',x===btn));$$('.admin-tab-panel').forEach(p=>p.hidden=p.id!=='tab-'+btn.dataset.tab);}));
-$('.admin-tabs button[data-tab="operations"]').forEach(btn=>btn.addEventListener('click',()=>loadOperations().catch(e=>feedback(e.message,true))));
+$( '.admin-tabs button[data-tab="operations"]' ).forEach(btn=>btn.addEventListener('click',()=>loadOperations().catch(e=>feedback(e.message,true))));
 async function loadAll(){await Promise.all([loadProducts(),loadGroups()]);}
 async function loadProducts(){
  const [{data:p,error:pe},{data:v,error:ve}]=await Promise.all([sb.from('products').select('*').order('name'),sb.from('product_variants').select('*').order('sort_order').order('name')]);
