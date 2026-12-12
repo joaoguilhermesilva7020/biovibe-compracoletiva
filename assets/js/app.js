@@ -2,6 +2,7 @@ function phoneToE164(value){const digits=String(value).replace(/\D/g,"");if(digi
 function formatBrazilPhone(value){let digits=String(value).replace(/\D/g,"");if(digits.startsWith("55")&&digits.length>=12)digits=digits.slice(2);digits=digits.slice(0,11);const area=digits.slice(0,2),number=digits.slice(2);if(!digits)return "";if(digits.length<=2)return "("+area;if(digits.length<=6)return "("+area+") "+number;if(digits.length<=10)return "("+area+") "+number.slice(0,4)+"-"+number.slice(4);return "("+area+") "+number.slice(0,5)+"-"+number.slice(5)}
 function setupPhoneMask(input){if(!input)return;input.type="tel";input.inputMode="numeric";input.maxLength=15;input.placeholder="(99) 99999-9999";input.value=formatBrazilPhone(input.value);input.addEventListener("input",()=>{input.value=formatBrazilPhone(input.value)});}
 let products=[];
+let activeCategory="Todos";
 
 const grid=document.querySelector("#product-grid");
 const search=document.querySelector("#product-search");
@@ -20,6 +21,19 @@ function renderCategoryFilters(){
  el.innerHTML='<button class="filter-chip '+(activeCategory==="Todos"?"active":"")+'" data-category="Todos">Todos</button>'+categories.map(c=>'<button class="filter-chip '+(activeCategory===c?"active":"")+'" data-category="'+escapeHtml(c)+'">'+escapeHtml(c)+'</button>').join("")+'<span class="results-count" id="results-count">00 produtos</span>';
  el.querySelectorAll(".filter-chip").forEach(btn=>btn.addEventListener("click",()=>{activeCategory=btn.dataset.category;renderCategoryFilters();renderProducts()}));
 }
+
+async function loadFeaturedGroups(){
+ const container=document.querySelector("#featured-groups");
+ if(!container)return;
+ const {data:groups,error}=await window.supabaseClient.from("collective_groups").select("id,name,code,description,status,ends_at").eq("status","open").order("ends_at",{ascending:true,nullsFirst:false}).limit(3);
+ if(error)throw error;
+ if(!groups?.length){container.innerHTML='<div class="empty-state">Não há grupos abertos no momento. Volte em breve para conferir novas rodadas.</div>';return;}
+ const ids=groups.map(g=>g.id);
+ const {data:items,error:itemError}=await window.supabaseClient.from("group_items").select("group_id,id").in("group_id",ids).eq("is_available",true);
+ if(itemError)throw itemError;
+ container.innerHTML=groups.map((g,i)=>{const count=(items||[]).filter(x=>x.group_id===g.id).length;const end=g.ends_at?new Date(g.ends_at).toLocaleDateString("pt-BR"):"A definir";return '<article class="group-card"><div class="group-card-main"><div class="group-label"><span class="live-dot"></span> GRUPO ABERTO <span class="label-divider">/</span> '+escapeHtml(g.code)+'</div><h3>'+escapeHtml(g.name)+'</h3><p>'+escapeHtml(g.description||"Confira as apresentações disponíveis nesta rodada.")+'</p><div class="group-meta"><span>◷ Encerramento</span><strong>'+end+'</strong></div><a class="btn btn-primary" href="./cliente.html">Ver grupo e participar <span>→</span></a></div><div class="group-card-side"><div class="group-stat"><strong>'+String(count).padStart(2,"0")+'</strong><span>apresentações<br>disponíveis</span></div><div class="group-side-rule"></div><div class="group-stat"><strong>'+String(i+1).padStart(2,"0")+'</strong><span>grupo<br>aberto</span></div><div class="side-watermark">BV</div></div></article>';}).join("");
+}
+
 async function loadCatalog(){
  const {data:rows,error}=await window.supabaseClient.from("products").select("*").eq("is_active",true).order("sort_order").order("name");
  if(error)throw error;
@@ -57,7 +71,8 @@ document.querySelector("#product-modal-close").addEventListener("click",closePro
 productModal.addEventListener("click",e=>{if(e.target===productModal)closeProduct()});
 document.querySelector("#detail-interest").addEventListener("click",()=>{const name=selectedProduct?.name||"este produto";closeProduct();openAuth("register","Crie seu acesso para demonstrar interesse em "+name+".")});
 search.addEventListener("input",renderProducts);
-loadCatalog().catch(error=>{console.error("Falha ao carregar catálogo do Supabase:",error);grid.innerHTML='<div class="empty-state">Não foi possível carregar o catálogo. Atualize a página em instantes.</div>';});
+loadCatalog().catch(error=>{console.error("Falha ao carregar catálogo do Supabase:",error);grid.innerHTML='<div class="empty-state">Não foi possível carregar o catálogo. Verifique a conexão e atualize a página.</div>';});
+loadFeaturedGroups().catch(error=>{console.error("Falha ao carregar grupos do Supabase:",error);const el=document.querySelector("#featured-groups");if(el)el.innerHTML='<div class="empty-state">Não foi possível carregar os grupos disponíveis.</div>';});
 let authMode="login";
 function openAuth(mode,message=""){
  authMode=mode;
