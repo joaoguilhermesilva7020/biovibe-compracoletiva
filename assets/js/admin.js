@@ -94,4 +94,121 @@ async function loadGroupItems(){const groupId=$('#group-items-filter').value;if(
 $('#group-item-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,b=$('button[type="submit"]',f);b.disabled=true;try{const groupId=f.elements.group_id.value,ids=[...$('#group-variant-select').selectedOptions].map(o=>o.value);if(!ids.length)throw new Error('Selecione pelo menos uma apresentação.');const prices=new Map([...$('#group-item-prices').querySelectorAll('[data-variant-price]')].map(input=>[input.dataset.variantPrice,input.value.trim()]));const existing=new Set(groupItems.filter(x=>x.group_id===groupId).map(x=>x.product_variant_id));const payload=ids.filter(id=>!existing.has(id)).map(id=>{const v=variants.find(x=>x.id===id),p=products.find(x=>x.id===v?.product_id);if(!v||!p)throw new Error('Uma das apresentações selecionadas não foi encontrada.');const custom=prices.get(id);return {group_id:groupId,product_id:p.id,product_variant_id:v.id,product_name_snapshot:p.name,variant_name_snapshot:v.name,unit_price:custom===''||custom===undefined?Number(v.price):Number(custom)};});if(!payload.length)throw new Error('Todas as apresentações selecionadas já fazem parte deste grupo.');if(payload.some(x=>!Number.isFinite(x.unit_price)||x.unit_price<0))throw new Error('Verifique os preços informados.');const {error}=await sb.from('group_items').insert(payload);if(error)throw error;f.reset();closeModal('group-item-modal');$('#group-items-filter').value=groupId;await loadGroupItems();feedback(payload.length+' apresentação(ões) adicionada(s) ao grupo.');}catch(err){feedback(err.message,true);}finally{b.disabled=false;}});
 $('#product-search').addEventListener('input',renderProducts);
 verifyAdmin().catch(err=>{console.error(err);showLogin(err.message||'Não foi possível validar a sessão.');});
+
+/* Participations and payments */
+let adminParticipations=[], participationProfiles={}, participationGroups={}, participationLines={}, participationPayments={};
+let activeParticipation=null, activePayment=null, editableGroupItems=[];
+const participationStatusLabel=s=>({active:'ATIVA',canceled:'CANCELADA'})[s]||String(s||'—').toUpperCase();
+const paymentStatusLabel=s=>({pending:'PENDENTE',awaiting_instructions:'AGUARDANDO INSTRUÇÕES',under_review:'EM ANÁLISE',confirmed:'CONFIRMADO',rejected:'RECUSADO',refunded:'ESTORNADO'})[s]||'SEM PAGAMENTO';
+const dateTime=v=>v?new Date(v).toLocaleString('pt-BR'):'—';
+function totalParticipation(p){return (participationLines[p.id]||[]).reduce((sum,x)=>sum+Number(x.unit_price_snapshot||0)*Number(x.quantity||0),0);}
+async function loadOperations(){
+ $('#participation-list').innerHTML='<p class="admin-empty">Carregando participações...</p>';
+ const {data:ps,error:pe}=await sb.from('participations').select('*').order('created_at',{ascending:false});
+ if(pe)throw pe;
+ adminParticipations=ps||[];
+ const userIds=[...new Set(adminParticipations.map(p=>p.user_id))],groupIds=[...new Set(adminParticipations.map(p=>p.group_id))],partIds=adminParticipations.map(p=>p.id);
+ const [pr,gr,li,pa]=await Promise.all([
+   userIds.length?sb.from('profiles').select('id,full_name,phone').in('id',userIds):Promise.resolve({data:[],error:null}),
+   groupIds.length?sb.from('collective_groups').select('id,name,code,status').in('id',groupIds):Promise.resolve({data:[],error:null}),
+   partIds.length?sb.from('participation_items').select('*').in('participation_id',partIds).order('created_at'):Promise.resolve({data:[],error:null}),
+   partIds.length?sb.from('payments').select('*').in('participation_id',partIds):Promise.resolve({data:[],error:null})
+ ]);
+ for(const x of [pr,gr,li,pa])if(x.error)throw x.error;
+ participationProfiles=Object.fromEntries((pr.data||[]).map(x=>[x.id,x]));
+ participationGroups=Object.fromEntries((gr.data||[]).map(x=>[x.id,x]));
+ participationLines={};(li.data||[]).forEach(x=>(participationLines[x.participation_id]??=[]).push(x));
+ participationPayments=Object.fromEntries((pa.data||[]).map(x=>[x.participation_id,x]));
+ const filter=$('#participation-group-filter'),old=filter.value;
+ filter.innerHTML='<option value="">Todos os grupos</option>'+groups.map(g=>'<option value="'+g.id+'">'+esc(g.name)+' · '+esc(g.code)+'</option>').join('');
+ if(groups.some(g=>g.id===old))filter.value=old;
+ renderParticipations();
+}
+function renderParticipations(){
+ const q=$('#participation-search').value.trim().toLowerCase(),gid=$('#participation-group-filter').value,ps=$('#participation-status-filter').value,pay=$('#payment-status-filter').value;
+ const list=adminParticipations.filter(p=>{
+  const profile=participationProfiles[p.user_id]||{},group=participationGroups[p.group_id]||{},payment=participationPayments[p.id];
+  const text=[profile.full_name,profile.phone,group.name,group.code,p.id].join(' ').toLowerCase();
+  return (!q||text.includes(q))&&(!gid||p.group_id===gid)&&(!ps||p.status===ps)&&(!pay||(pay==='missing'?!payment:payment?.status===pay));
+ });
+ $('#participation-count').textContent=list.length+' de '+adminParticipations.length+' participações';
+ $('#participation-list').innerHTML=list.length?'<table class="admin-table admin-operations-table"><thead><tr><th>Participante</th><th>Grupo</th><th>Itens</th><th>Total</th><th>Participação</th><th>Pagamento</th><th>Ações</th></tr></thead><tbody>'+list.map(p=>{
+  const profile=participationProfiles[p.user_id]||{},group=participationGroups[p.group_id]||{},payment=participationPayments[p.id],lines=participationLines[p.id]||[];
+  return '<tr><td><strong>'+esc(profile.full_name||'Sem nome')+'</strong><div class="admin-muted">'+esc(formatBrazilPhone(profile.phone||''))+'</div></td><td>'+esc(group.name||'—')+'<div class="admin-muted">'+esc(group.code||'')+'</div></td><td>'+lines.length+' item(ns)</td><td><strong>'+money(payment?.amount??totalParticipation(p))+'</strong></td><td><span class="admin-pill '+(p.status==='active'?'open':'inactive')+'">'+participationStatusLabel(p.status)+'</span></td><td><span class="admin-pill payment-'+(payment?.status||'missing')+'">'+paymentStatusLabel(payment?.status)+'</span></td><td><div class="admin-actions"><button class="admin-small-btn" data-part-detail="'+p.id+'">Detalhes</button><button class="admin-small-btn" data-part-edit="'+p.id+'" '+(p.status!=='active'||['confirmed','refunded'].includes(payment?.status)?'disabled':'')+'>Editar itens</button><button class="admin-small-btn" data-payment-edit="'+p.id+'" '+(!payment?'disabled':'')+'>Pagamento</button>'+(payment?'':'<button class="admin-small-btn" data-create-payment="'+p.id+'">Criar pagamento</button>')+'</div></td></tr>';
+ }).join('')+'</tbody></table>':'<p class="admin-empty">Nenhuma participação encontrada. As participações criadas pelos clientes aparecerão aqui automaticamente.</p>';
+ $('[data-part-detail]').forEach(b=>b.addEventListener('click',()=>openParticipationDetails(b.dataset.partDetail)));
+ $('[data-part-edit]').forEach(b=>b.addEventListener('click',()=>openParticipationEditor(b.dataset.partEdit)));
+ $('[data-payment-edit]').forEach(b=>b.addEventListener('click',()=>openPaymentEditor(b.dataset.paymentEdit)));
+ $('[data-create-payment]').forEach(b=>b.addEventListener('click',()=>createPayment(b.dataset.createPayment)));
+}
+$('#participation-search').addEventListener('input',renderParticipations);
+$('#participation-group-filter').addEventListener('change',renderParticipations);
+$('#participation-status-filter').addEventListener('change',renderParticipations);
+$('#payment-status-filter').addEventListener('change',renderParticipations);
+$('#refresh-operations').addEventListener('click',()=>loadOperations().then(()=>feedback('Participações e pagamentos atualizados.')).catch(e=>feedback(e.message,true)));
+async function createPayment(participationId){
+ const p=adminParticipations.find(x=>x.id===participationId);if(!p)return;
+ if(!confirm('Criar um pagamento pendente para '+(participationProfiles[p.user_id]?.full_name||'este participante')+' no valor de '+money(totalParticipation(p))+'?'))return;
+ const {error}=await sb.from('payments').insert({participation_id:p.id,status:'pending',amount:totalParticipation(p)});
+ if(error)return feedback(error.message,true);
+ await loadOperations();feedback('Pagamento criado.');
+}
+async function openParticipationDetails(id){
+ const p=adminParticipations.find(x=>x.id===id);if(!p)return;activeParticipation=p;
+ const profile=participationProfiles[p.user_id]||{},group=participationGroups[p.group_id]||{},payment=participationPayments[p.id],lines=participationLines[p.id]||[];
+ $('#participation-detail-title').textContent='Participação · '+(profile.full_name||'Participante');
+ const items=lines.map(x=>'<tr><td>'+esc(x.product_name_snapshot)+'</td><td>'+esc(x.variant_name_snapshot)+'</td><td>'+x.quantity+'</td><td>'+money(x.unit_price_snapshot)+'</td><td>'+money(Number(x.unit_price_snapshot)*Number(x.quantity))+'</td></tr>').join('');
+ let historyHtml='<p class="admin-empty">Carregando histórico...</p>';
+ $('#participation-detail-content').innerHTML='<div class="admin-detail-grid"><div><small>Participante</small><strong>'+esc(profile.full_name||'—')+'</strong><span>'+esc(profile.phone||'')+'</span></div><div><small>Grupo</small><strong>'+esc(group.name||'—')+'</strong><span>'+esc(group.code||'')+'</span></div><div><small>Criada em</small><strong>'+dateTime(p.created_at)+'</strong></div><div><small>Status</small><strong>'+participationStatusLabel(p.status)+'</strong></div></div><h3 class="admin-subheading">Produtos selecionados</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produto</th><th>Apresentação</th><th>Qtd.</th><th>Unitário</th><th>Subtotal</th></tr></thead><tbody>'+ (items||'<tr><td colspan="5">Nenhum item registrado.</td></tr>')+'</tbody></table></div><div class="admin-total-row"><span>Total da participação</span><strong>'+money(payment?.amount??totalParticipation(p))+'</strong></div><h3 class="admin-subheading">Pagamento</h3><div class="admin-payment-summary"><span>Status: <b>'+paymentStatusLabel(payment?.status)+'</b></span><span>Forma: <b>'+esc(payment?.payment_method||'Não informada')+'</b></span><span>Referência: <b>'+esc(payment?.reference||'—')+'</b></span><span>Observações: <b>'+esc(payment?.admin_notes||'—')+'</b></span></div><h3 class="admin-subheading">Histórico de alterações</h3><div id="participation-history-list">'+historyHtml+'</div>';
+ openModal('participation-detail-modal');
+ const {data:hist,error}=await sb.from('participation_history').select('*').eq('participation_id',id).order('created_at',{ascending:false});
+ if(error){$('#participation-history-list').innerHTML='<p class="admin-empty">'+esc(error.message)+'</p>';return;}
+ $('#participation-history-list').innerHTML=hist?.length?'<div class="admin-history-list">'+hist.map(h=>'<div class="admin-history-entry"><strong>'+esc(h.action.replaceAll('_',' '))+'</strong><time>'+dateTime(h.created_at)+'</time><p>'+esc(h.notes||'Registro de alteração.')+'</p></div>').join('')+'</div>':'<p class="admin-empty">Nenhuma alteração registrada.</p>';
+}
+async function openParticipationEditor(id){
+ const p=adminParticipations.find(x=>x.id===id);if(!p)return;
+ const payment=participationPayments[p.id];if(p.status!=='active'||['confirmed','refunded'].includes(payment?.status))return feedback('Esta participação não pode mais ser editada.',true);
+ const {data,error}=await sb.from('group_items').select('*').eq('group_id',p.group_id).order('sort_order');
+ if(error)return feedback(error.message,true);
+ editableGroupItems=data||[];
+ const selected=new Map((participationLines[p.id]||[]).map(x=>[x.group_item_id,x.quantity]));
+ $('#participation-edit-form').elements.id.value=id;
+ $('#participation-edit-items').innerHTML=editableGroupItems.map(i=>'<label class="admin-edit-item"><span><input type="checkbox" name="selected_item" value="'+i.id+'" '+(selected.has(i.id)?'checked':'')+'><span><b>'+esc(i.product_name_snapshot)+' · '+esc(i.variant_name_snapshot)+'</b><small>'+money(i.unit_price)+' por unidade'+(i.is_available?'':' · atualmente indisponível')+'</small></span></span><input type="number" name="quantity_'+i.id+'" min="1" max="1000" step="1" value="'+(selected.get(i.id)||1)+'" aria-label="Quantidade"></label>').join('')||'<p class="admin-empty">Este grupo não possui apresentações cadastradas.</p>';
+ $('#participation-edit-form').elements.notes.value='';
+ openModal('participation-edit-modal');
+}
+$('#participation-edit-form').addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.currentTarget,b=$('button[type="submit"]',f);b.disabled=true;
+ try{
+  const items=$('[name="selected_item"]:checked',f).map(input=>({group_item_id:input.value,quantity:Number(f.elements['quantity_'+input.value].value)}));
+  if(!items.length)throw new Error('Selecione pelo menos um item.');
+  if(items.some(x=>!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>1000))throw new Error('As quantidades devem ser números inteiros entre 1 e 1000.');
+  const {error}=await sb.rpc('admin_update_participation',{p_participation_id:f.elements.id.value,p_items:items,p_notes:f.elements.notes.value.trim()||null});
+  if(error)throw error;
+  closeModal('participation-edit-modal');await loadOperations();feedback('Participação atualizada e histórico registrado.');
+ }catch(err){feedback(err.message,true);}finally{b.disabled=false;}
+});
+function openPaymentEditor(participationId){
+ const p=adminParticipations.find(x=>x.id===participationId),payment=participationPayments[participationId];if(!p||!payment)return;
+ activePayment=payment;const f=$('#payment-edit-form');f.elements.id.value=payment.id;f.elements.payment_method.value=payment.payment_method||'';f.elements.reference.value=payment.reference||'';f.elements.admin_notes.value=payment.admin_notes||'';
+ $('#payment-current-status').textContent='Status atual: '+paymentStatusLabel(payment.status)+' · Valor: '+money(payment.amount);
+ const transitions={pending:['awaiting_instructions','under_review','confirmed','rejected'],awaiting_instructions:['under_review','confirmed','rejected'],under_review:['confirmed','rejected'],rejected:['under_review'],confirmed:['refunded'],refunded:[]};
+ $('#payment-transition-actions').innerHTML=(transitions[payment.status]||[]).map(s=>'<button type="button" class="admin-small-btn" data-payment-transition="'+s+'">'+({awaiting_instructions:'Aguardar instruções',under_review:'Marcar em análise',confirmed:'Confirmar pagamento',rejected:'Recusar pagamento',refunded:'Registrar estorno'})[s]+'</button>').join('')||'<span class="admin-muted">Não há transições disponíveis para este status.</span>';
+ $('[data-payment-transition]').forEach(btn=>btn.addEventListener('click',()=>transitionPayment(payment.id,btn.dataset.paymentTransition)));
+ openModal('payment-edit-modal');
+}
+$('#payment-edit-form').addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.currentTarget,b=$('button[type="submit"]',f);b.disabled=true;
+ try{const {error}=await sb.from('payments').update({payment_method:f.elements.payment_method.value.trim()||null,reference:f.elements.reference.value.trim()||null,admin_notes:f.elements.admin_notes.value.trim()||null}).eq('id',f.elements.id.value);if(error)throw error;closeModal('payment-edit-modal');await loadOperations();feedback('Dados do pagamento salvos.');}
+ catch(err){feedback(err.message,true);}finally{b.disabled=false;}
+});
+async function transitionPayment(id,status){
+ const notes=$('#payment-edit-form').elements.admin_notes.value.trim()||null;
+ const label=paymentStatusLabel(status).toLowerCase();
+ if(!confirm('Confirma alterar o pagamento para "'+label+'"?'))return;
+ const {error}=await sb.rpc('admin_set_payment_status',{p_payment_id:id,p_new_status:status,p_admin_notes:notes});
+ if(error)return feedback(error.message,true);
+ closeModal('payment-edit-modal');await loadOperations();feedback('Status do pagamento atualizado e registrado no histórico.');
+}
+
 })();
