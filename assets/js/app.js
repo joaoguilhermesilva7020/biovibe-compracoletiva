@@ -65,7 +65,7 @@ function openAuth(mode,message=""){
 }
 function closeAuth(){authModal.hidden=true;document.body.style.overflow="";}
 function goToParticipantArea(){window.location.assign(new URL("./cliente.html",document.baseURI).href)}document.querySelectorAll("[data-open-auth]").forEach(el=>el.addEventListener("click",e=>{e.preventDefault();openAuth(el.dataset.openAuth)}));
-document.querySelector(".modal-close").addEventListener("click",closeAuth);
+document.querySelector("#auth-modal .modal-close").addEventListener("click",closeAuth);
 authModal.addEventListener("click",e=>{if(e.target===authModal)closeAuth()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!productModal.hidden)closeProduct();else if(!authModal.hidden)closeAuth()}});
 document.querySelector("#auth-switch").addEventListener("click",e=>{if(e.target.dataset.switch)openAuth(e.target.dataset.switch)});
