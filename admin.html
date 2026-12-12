@@ -51,7 +51,7 @@
           <label>Produto<select name="product_id" required><option value="">Selecione um produto</option></select></label>
           <label>Nome da apresentação<input name="name" required placeholder="Ex.: 10 mg"></label>
           <label>Quantidade<input name="quantity_value" type="number" min="0" step="0.001" placeholder="10"></label>
-          <label>Unidade<input name="quantity_unit" placeholder="mg, mL, unidades..."></label>
+          <label>Unidade<select name="quantity_unit" required><option value="mcg">MCG</option><option value="mg" selected>MG</option><option value="ml">ML</option><option value="ui">UI</option></select></label>
           <label>Preço (R$)<input name="price" type="number" min="0" step="0.01" required placeholder="0,00"></label>
           <div class="admin-form-actions"><button class="btn btn-primary" type="submit">Adicionar apresentação</button></div>
         </form>
@@ -66,7 +66,7 @@
           <input type="hidden" name="id">
           <label>Nome do grupo<input name="name" required maxlength="120" placeholder="Ex.: Rodada de dezembro"></label>
           <label>Código único<input name="code" required maxlength="40" placeholder="BV-001"></label>
-          <label>Identificador (slug)<input name="slug" required maxlength="140" placeholder="rodada-de-dezembro"></label>
+          <label>Identificador (slug)<input name="slug" maxlength="140" placeholder="Gerado automaticamente" readonly aria-describedby="slug-help"><small id="slug-help" class="admin-help">Gerado automaticamente a partir do nome do grupo.</small></label>
           <label>Status<select name="status"><option value="open">Aberto</option><option value="closed">Encerrado</option><option value="processing">Em processamento</option><option value="completed">Concluído</option><option value="canceled">Cancelado</option></select></label>
           <label>Início<input name="starts_at" type="datetime-local"></label>
           <label>Encerramento<input name="ends_at" type="datetime-local"></label>
