@@ -8,7 +8,7 @@ let currentAdmin=null, products=[], variants=[], groups=[], groupItems=[];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slugify=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-function formatBrazilPhone(value){let d=String(value||'').replace(/\\D/g,'');if(d.startsWith('55')&&d.length>=12)d=d.slice(2);d=d.slice(0,11);if(!d)return '';if(d.length<=2)return '('+d;if(d.length<=6)return '('+d.slice(0,2)+') '+d.slice(2);return d.length<=10?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7);}
+function formatBrazilPhone(value){let d=String(value||'').replace(/\D/g,'');if(d.startsWith('55')&&d.length>=12)d=d.slice(2);d=d.slice(0,11);if(!d)return '';if(d.length<=2)return '('+d;if(d.length<=6)return '('+d.slice(0,2)+') '+d.slice(2);return d.length<=10?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7);}
 const phoneInput=loginForm.elements.phone;phoneInput.inputMode='numeric';phoneInput.maxLength=15;phoneInput.addEventListener('input',()=>{phoneInput.value=formatBrazilPhone(phoneInput.value);});
 const dateInput=v=>v?new Date(v).toISOString().slice(0,16):'';
 function feedback(message,error=false){const el=$('#admin-global-feedback');el.textContent=message;el.style.background=error?'#fff0f0':'';el.style.color=error?'#b42332':'';}
