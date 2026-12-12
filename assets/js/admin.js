@@ -29,7 +29,8 @@ async function signOut(){await sb.auth.signOut();currentAdmin=null;showLogin();}
 loginForm.addEventListener('submit',async e=>{e.preventDefault();const b=$('button[type="submit"]',loginForm);b.disabled=true;$('#admin-login-error').textContent='';try{const digits=loginForm.elements.phone.value.replace(/\D/g,'');const phone=digits.length===10||digits.length===11?'+55'+digits:'+'+digits;const {error}=await sb.auth.signInWithPassword({phone,password:loginForm.elements.password.value});if(error)throw error;await verifyAdmin();}catch(err){$('#admin-login-error').textContent=err.message||'Não foi possível entrar.';}finally{b.disabled=false;}});
 $('#admin-logout').addEventListener('click',signOut);$('#denied-logout').addEventListener('click',signOut);
 sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){currentAdmin=null;showLogin();}else if(event==='SIGNED_IN'&&session){setTimeout(()=>verifyAdmin().catch(e=>showLogin(e.message)),0);}});
-$$('.admin-tabs button').forEach(btn=>btn.addEventListener('click',()=>{$$('.admin-tabs button').forEach(x=>x.classList.toggle('active',x===btn));$$('.admin-tab-panel').forEach(p=>p.hidden=p.id!=='tab-'+btn.dataset.tab);}));
+$('.admin-tabs button').forEach(btn=>btn.addEventListener('click',()=>{$('.admin-tabs button').forEach(x=>x.classList.toggle('active',x===btn));$('.admin-tab-panel').forEach(p=>p.hidden=p.id!=='tab-'+btn.dataset.tab);}));
+$('.admin-tabs button[data-tab="operations"]').forEach(btn=>btn.addEventListener('click',()=>loadOperations().catch(e=>feedback(e.message,true))));
 async function loadAll(){await Promise.all([loadProducts(),loadGroups()]);}
 async function loadProducts(){
  const [{data:p,error:pe},{data:v,error:ve}]=await Promise.all([sb.from('products').select('*').order('name'),sb.from('product_variants').select('*').order('sort_order').order('name')]);
