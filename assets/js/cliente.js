@@ -7,7 +7,7 @@ function setupPhoneMask(input){if(!input)return;input.type="tel";input.inputMode
 setupPhoneMask(loginForm.elements.phone);
 function readData(){try{return JSON.parse(localStorage.getItem(STORE))||{profile:{name:"",phone:""},participations:{},history:[]}}catch{return {profile:{name:"",phone:""},participations:{},history:[]}}}
 let data=readData();
-function saveData(){localStorage.setItem(STORE,JSON.stringify({profile:{name:data.profile.name,phone:data.profile.phone},participations:data.participations,history:data.history}));}
+function saveData(){localStorage.setItem(STORE,JSON.stringify({profile:{name:data.profile.name,phone:data.profile.phone},participations:data.participations,history:data.history}));}\ndata.profile={name:data.profile?.name||"",phone:data.profile?.phone||""};saveData();
 async function loadCurrentProfile(){const {data:{user}}=await supabaseClient.auth.getUser();if(!user)throw new Error("Sessão expirada. Entre novamente.");const {data:profile,error}=await supabaseClient.from("profiles").select("full_name,phone,role").eq("id",user.id).single();if(error)throw error;data.profile={name:profile.full_name||user.user_metadata?.full_name||"Participante",phone:profile.phone||user.phone||""};return data.profile;}
 function showPortal(){loginWrap.hidden=true;portalApp.hidden=false;renderProfile();renderGroups();renderHistory();}
 function showLogin(){portalApp.hidden=true;loginWrap.hidden=false;}
