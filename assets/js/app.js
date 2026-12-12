@@ -1,14 +1,57 @@
 function phoneToE164(value){const digits=String(value).replace(/\D/g,"");if(digits.length===10||digits.length===11)return "+55"+digits;if(digits.startsWith("55")&&(digits.length===12||digits.length===13))return "+"+digits;throw new Error("Informe um telefone brasileiro com DDD.");}
 function formatBrazilPhone(value){let digits=String(value).replace(/\D/g,"");if(digits.startsWith("55")&&digits.length>=12)digits=digits.slice(2);digits=digits.slice(0,11);const area=digits.slice(0,2),number=digits.slice(2);if(!digits)return "";if(digits.length<=2)return "("+area;if(digits.length<=6)return "("+area+") "+number;if(digits.length<=10)return "("+area+") "+number.slice(0,4)+"-"+number.slice(4);return "("+area+") "+number.slice(0,5)+"-"+number.slice(5)}
 function setupPhoneMask(input){if(!input)return;input.type="tel";input.inputMode="numeric";input.maxLength=15;input.placeholder="(99) 99999-9999";input.value=formatBrazilPhone(input.value);input.addEventListener("input",()=>{input.value=formatBrazilPhone(input.value)});}
-const products=[
-{name:"GHK-Cu",dose:"50",category:"Peptídeos",description:"Peptídeo apresentado em frasco com 50 mg de material em pó liofilizado. Esta ficha demonstra como a plataforma exibirá a identificação, a apresentação e as informações de cada item.",price:"R$ 189,00",badge:"EM DESTAQUE"},
-{name:"KLOW",dose:"80",category:"Peptídeos",description:"Apresentação demonstrativa KLOW com 80 mg em pó liofilizado. A descrição, os dados técnicos e os documentos específicos poderão ser cadastrados e revisados pela administração do grupo.",price:"R$ 329,00",badge:"NOVO"},
-{name:"Retatrutide",dose:"10",category:"Pesquisa",description:"Item de catálogo demonstrativo com apresentação de 10 mg. Esta página não contém instruções de uso ou alegações de eficácia; consulte a documentação técnica correspondente ao lote.",price:"R$ 259,00",badge:"POPULAR"},
-{name:"Tirzepatide",dose:"10",category:"Pesquisa",description:"Produto demonstrativo com apresentação de 10 mg em pó liofilizado. As informações completas do produto e os documentos aplicáveis serão disponibilizados na ficha oficial.",price:"R$ 219,00",badge:""},
-{name:"BPC-157",dose:"5",category:"Peptídeos",description:"Exemplo de produto para demonstrar a ficha individual do catálogo, com identificação da apresentação e espaço para informações técnicas verificadas.",price:"R$ 149,00",badge:""},
-{name:"TB-500",dose:"5",category:"Peptídeos",description:"Item ilustrativo de 5 mg para demonstrar a navegação entre produtos. A descrição final deverá ser preenchida com dados técnicos e documentação confirmados.",price:"R$ 169,00",badge:""}
-];
+let products=[];
+let activeCategory="Todos";
+const grid=document.querySelector("#product-grid");
+const search=document.querySelector("#product-search");
+const productModal=document.querySelector("#product-modal");
+const authModal=document.querySelector("#auth-modal");
+const authForm=document.querySelector("#auth-form");
+setupPhoneMask(authForm.elements.phone);
+let selectedProduct=null;
+const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=value=>Number(value||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const productVariants=p=>(p.variants||[]).filter(v=>v.is_active).sort((x,y)=>(x.sort_order||0)-(y.sort_order||0));
+const productStartingPrice=p=>Math.min(...productVariants(p).map(v=>Number(v.price)));
+function renderCategoryFilters(){
+ const categories=[...new Set(products.map(p=>p.category).filter(Boolean))].sort((x,y)=>x.localeCompare(y,"pt-BR"));
+ const el=document.querySelector("#category-filters");
+ el.innerHTML='<button class="filter-chip '+(activeCategory==="Todos"?"active":"")+'" data-category="Todos">Todos</button>'+categories.map(c=>'<button class="filter-chip '+(activeCategory===c?"active":"")+'" data-category="'+escapeHtml(c)+'">'+escapeHtml(c)+'</button>').join("")+'<span class="results-count" id="results-count">00 produtos</span>';
+ el.querySelectorAll(".filter-chip").forEach(btn=>btn.addEventListener("click",()=>{activeCategory=btn.dataset.category;renderCategoryFilters();renderProducts()}));
+}
+async function loadCatalog(){
+ const {data:rows,error}=await window.supabaseClient.from("products").select("*").eq("is_active",true).order("sort_order").order("name");
+ if(error)throw error;
+ const {data:vars,error:variantError}=await window.supabaseClient.from("product_variants").select("*").eq("is_active",true).order("sort_order").order("name");
+ if(variantError)throw variantError;
+ products=(rows||[]).map(p=>({...p,variants:(vars||[]).filter(v=>v.product_id===p.id)})).filter(p=>p.variants.length);
+ renderCategoryFilters();renderProducts();
+}
+function renderProducts(){
+ const q=search.value.trim().toLowerCase();
+ const visible=products.filter(p=>(activeCategory==="Todos"||p.category===activeCategory)&&((p.name+" "+(p.description||"")+" "+productVariants(p).map(v=>v.name).join(" ")).toLowerCase().includes(q)));
+ document.querySelector("#results-count").textContent=visible.length.toString().padStart(2,"0")+" produtos";
+ grid.innerHTML=visible.length?visible.map(p=>{
+  const vs=productVariants(p),first=vs[0],min=productStartingPrice(p);
+  const art=p.image_url?'<img src="'+escapeHtml(p.image_url)+'" alt="'+escapeHtml(p.name)+'" loading="lazy">':'<div class="mini-vial"><div class="mini-cap"></div><div class="mini-neck"></div><div class="mini-label"><span class="mini-logo">BIOVIBE</span><span class="mini-sub">PEPTIDES</span><b class="mini-name">'+escapeHtml(p.name.toUpperCase())+'</b><strong class="mini-dose">'+escapeHtml(first.name)+'</strong><small class="mini-kind">BIOVIBE</small></div></div>';
+  return '<article class="product-card" tabindex="0" role="button" aria-label="Ver detalhes de '+escapeHtml(p.name)+'" data-product="'+p.id+'"><div class="product-visual">'+art+'</div><div class="product-info"><span class="product-category">'+escapeHtml(p.category||"Produto")+'</span><h3>'+escapeHtml(p.name)+'</h3><p class="product-description">'+escapeHtml(p.description||"Confira as apresentações disponíveis.")+'</p><div class="product-bottom"><div class="product-price"><small>A partir de</small><strong>'+money(min)+'</strong></div><span class="view-details">Ver detalhes <b>↗</b></span></div></div></article>';
+ }).join(""):'<div class="empty-state">'+(products.length?"Nenhum produto encontrado. Tente outra busca.":"Nenhum produto disponível no momento.")+'</div>';
+ grid.querySelectorAll(".product-card").forEach(card=>{const open=()=>showProduct(card.dataset.product);card.addEventListener("click",open);card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}})});
+}
+function showProduct(id){
+ selectedProduct=products.find(p=>p.id===id);if(!selectedProduct)return;
+ const vs=productVariants(selectedProduct);
+ document.querySelector("#detail-name").textContent=selectedProduct.name;
+ document.querySelector("#detail-vial-name").textContent=selectedProduct.name.toUpperCase();
+ document.querySelector("#detail-vial-dose").textContent=vs.map(v=>v.name).join(" · ");
+ document.querySelector("#detail-category").textContent=selectedProduct.category||"Produto";
+ document.querySelector("#detail-description").textContent=selectedProduct.description||"Apresentações disponíveis:";
+ document.querySelector("#detail-dose").textContent=vs.map(v=>v.name).join(", ");
+ document.querySelector("#detail-price").textContent="A partir de "+money(productStartingPrice(selectedProduct));
+ productModal.hidden=false;document.body.style.overflow="hidden";document.querySelector("#product-modal-close").focus();
+}
+
 let activeCategory="Todos";
 const grid=document.querySelector("#product-grid");
 const search=document.querySelector("#product-search");
@@ -46,9 +89,8 @@ function closeProduct(){productModal.hidden=true;document.body.style.overflow=""
 document.querySelector("#product-modal-close").addEventListener("click",closeProduct);
 productModal.addEventListener("click",e=>{if(e.target===productModal)closeProduct()});
 document.querySelector("#detail-interest").addEventListener("click",()=>{const name=selectedProduct?.name||"este produto";closeProduct();openAuth("register","Crie seu acesso para demonstrar interesse em "+name+".")});
-document.querySelectorAll(".filter-chip").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".filter-chip").forEach(b=>b.classList.remove("active"));btn.classList.add("active");activeCategory=btn.dataset.category;renderProducts()}));
 search.addEventListener("input",renderProducts);
-renderProducts();
+loadCatalog().catch(error=>{console.error("Falha ao carregar catálogo do Supabase:",error);grid.innerHTML='<div class="empty-state">Não foi possível carregar o catálogo. Atualize a página em instantes.</div>';});
 let authMode="login";
 function openAuth(mode,message=""){
  authMode=mode;
