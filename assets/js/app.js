@@ -22,18 +22,6 @@ function renderCategoryFilters(){
  el.querySelectorAll(".filter-chip").forEach(btn=>btn.addEventListener("click",()=>{activeCategory=btn.dataset.category;renderCategoryFilters();renderProducts()}));
 }
 
-async function loadFeaturedGroups(){
- const container=document.querySelector("#featured-groups");
- if(!container)return;
- const {data:groups,error}=await window.supabaseClient.from("collective_groups").select("id,name,code,description,status,ends_at").eq("status","open").order("ends_at",{ascending:true,nullsFirst:false}).limit(3);
- if(error)throw error;
- if(!groups?.length){container.innerHTML='<div class="empty-state">Não há grupos abertos no momento. Volte em breve para conferir novas rodadas.</div>';return;}
- const ids=groups.map(g=>g.id);
- const {data:items,error:itemError}=await window.supabaseClient.from("group_items").select("group_id,id").in("group_id",ids).eq("is_available",true);
- if(itemError)throw itemError;
- container.innerHTML=groups.map((g,i)=>{const count=(items||[]).filter(x=>x.group_id===g.id).length;const end=g.ends_at?new Date(g.ends_at).toLocaleDateString("pt-BR"):"A definir";return '<article class="group-card"><div class="group-card-main"><div class="group-label"><span class="live-dot"></span> GRUPO ABERTO <span class="label-divider">/</span> '+escapeHtml(g.code)+'</div><h3>'+escapeHtml(g.name)+'</h3><p>'+escapeHtml(g.description||"Confira as apresentações disponíveis nesta rodada.")+'</p><div class="group-meta"><span>◷ Encerramento</span><strong>'+end+'</strong></div><a class="btn btn-primary" href="./cliente.html">Ver grupo e participar <span>→</span></a></div><div class="group-card-side"><div class="group-stat"><strong>'+String(count).padStart(2,"0")+'</strong><span>apresentações<br>disponíveis</span></div><div class="group-side-rule"></div><div class="group-stat"><strong>'+String(i+1).padStart(2,"0")+'</strong><span>grupo<br>aberto</span></div><div class="side-watermark">BV</div></div></article>';}).join("");
-}
-
 async function loadCatalog(){
  const {data:rows,error}=await window.supabaseClient.from("products").select("*").eq("is_active",true).order("sort_order").order("name");
  if(error)throw error;
@@ -72,7 +60,6 @@ productModal.addEventListener("click",e=>{if(e.target===productModal)closeProduc
 document.querySelector("#detail-interest").addEventListener("click",()=>{const name=selectedProduct?.name||"este produto";closeProduct();openAuth("register","Crie seu acesso para demonstrar interesse em "+name+".")});
 search.addEventListener("input",renderProducts);
 loadCatalog().catch(error=>{console.error("Falha ao carregar catálogo do Supabase:",error);grid.innerHTML='<div class="empty-state">Não foi possível carregar o catálogo. Verifique a conexão e atualize a página.</div>';});
-loadFeaturedGroups().catch(error=>{console.error("Falha ao carregar grupos do Supabase:",error);const el=document.querySelector("#featured-groups");if(el)el.innerHTML='<div class="empty-state">Não foi possível carregar os grupos disponíveis.</div>';});
 let authMode="login";
 function openAuth(mode,message=""){
  authMode=mode;
