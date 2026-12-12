@@ -29,7 +29,7 @@ async function signOut(){await sb.auth.signOut();currentAdmin=null;showLogin();}
 loginForm.addEventListener('submit',async e=>{e.preventDefault();const b=$('button[type="submit"]',loginForm);b.disabled=true;$('#admin-login-error').textContent='';try{const digits=loginForm.elements.phone.value.replace(/\D/g,'');const phone=digits.length===10||digits.length===11?'+55'+digits:'+'+digits;const {error}=await sb.auth.signInWithPassword({phone,password:loginForm.elements.password.value});if(error)throw error;await verifyAdmin();}catch(err){$('#admin-login-error').textContent=err.message||'Não foi possível entrar.';}finally{b.disabled=false;}});
 $('#admin-logout').addEventListener('click',signOut);$('#denied-logout').addEventListener('click',signOut);
 sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){currentAdmin=null;showLogin();}else if(event==='SIGNED_IN'&&session){setTimeout(()=>verifyAdmin().catch(e=>showLogin(e.message)),0);}});
-$('.admin-tabs button').forEach(btn=>btn.addEventListener('click',()=>{$('.admin-tabs button').forEach(x=>x.classList.toggle('active',x===btn));$('.admin-tab-panel').forEach(p=>p.hidden=p.id!=='tab-'+btn.dataset.tab);}));
+$$('.admin-tabs button').forEach(btn=>btn.addEventListener('click',()=>{$$('.admin-tabs button').forEach(x=>x.classList.toggle('active',x===btn));$$('.admin-tab-panel').forEach(p=>p.hidden=p.id!=='tab-'+btn.dataset.tab);}));
 $('.admin-tabs button[data-tab="operations"]').forEach(btn=>btn.addEventListener('click',()=>loadOperations().catch(e=>feedback(e.message,true))));
 async function loadAll(){await Promise.all([loadProducts(),loadGroups()]);}
 async function loadProducts(){
@@ -137,10 +137,10 @@ function renderParticipations(){
   const profile=participationProfiles[p.user_id]||{},group=participationGroups[p.group_id]||{},payment=participationPayments[p.id],lines=participationLines[p.id]||[];
   return '<tr><td><strong>'+esc(profile.full_name||'Sem nome')+'</strong><div class="admin-muted">'+esc(formatBrazilPhone(profile.phone||''))+'</div></td><td>'+esc(group.name||'—')+'<div class="admin-muted">'+esc(group.code||'')+'</div></td><td>'+lines.length+' item(ns)</td><td><strong>'+money(payment?.amount??totalParticipation(p))+'</strong></td><td><span class="admin-pill '+(p.status==='active'?'open':'inactive')+'">'+participationStatusLabel(p.status)+'</span></td><td><span class="admin-pill payment-'+(payment?.status||'missing')+'">'+paymentStatusLabel(payment?.status)+'</span></td><td><div class="admin-actions"><button class="admin-small-btn" data-part-detail="'+p.id+'">Detalhes</button><button class="admin-small-btn" data-part-edit="'+p.id+'" '+(p.status!=='active'||['confirmed','refunded'].includes(payment?.status)?'disabled':'')+'>Editar itens</button><button class="admin-small-btn" data-payment-edit="'+p.id+'" '+(!payment?'disabled':'')+'>Pagamento</button>'+(payment?'':'<button class="admin-small-btn" data-create-payment="'+p.id+'">Criar pagamento</button>')+'</div></td></tr>';
  }).join('')+'</tbody></table>':'<p class="admin-empty">Nenhuma participação encontrada. As participações criadas pelos clientes aparecerão aqui automaticamente.</p>';
- $('[data-part-detail]').forEach(b=>b.addEventListener('click',()=>openParticipationDetails(b.dataset.partDetail)));
- $('[data-part-edit]').forEach(b=>b.addEventListener('click',()=>openParticipationEditor(b.dataset.partEdit)));
- $('[data-payment-edit]').forEach(b=>b.addEventListener('click',()=>openPaymentEditor(b.dataset.paymentEdit)));
- $('[data-create-payment]').forEach(b=>b.addEventListener('click',()=>createPayment(b.dataset.createPayment)));
+ $$('[data-part-detail]').forEach(b=>b.addEventListener('click',()=>openParticipationDetails(b.dataset.partDetail)));
+ $$('[data-part-edit]').forEach(b=>b.addEventListener('click',()=>openParticipationEditor(b.dataset.partEdit)));
+ $$('[data-payment-edit]').forEach(b=>b.addEventListener('click',()=>openPaymentEditor(b.dataset.paymentEdit)));
+ $$('[data-create-payment]').forEach(b=>b.addEventListener('click',()=>createPayment(b.dataset.createPayment)));
 }
 $('#participation-search').addEventListener('input',renderParticipations);
 $('#participation-group-filter').addEventListener('change',renderParticipations);
@@ -195,7 +195,7 @@ function openPaymentEditor(participationId){
  $('#payment-current-status').textContent='Status atual: '+paymentStatusLabel(payment.status)+' · Valor: '+money(payment.amount);
  const transitions={pending:['awaiting_instructions','under_review','confirmed','rejected'],awaiting_instructions:['under_review','confirmed','rejected'],under_review:['confirmed','rejected'],rejected:['under_review'],confirmed:['refunded'],refunded:[]};
  $('#payment-transition-actions').innerHTML=(transitions[payment.status]||[]).map(s=>'<button type="button" class="admin-small-btn" data-payment-transition="'+s+'">'+({awaiting_instructions:'Aguardar instruções',under_review:'Marcar em análise',confirmed:'Confirmar pagamento',rejected:'Recusar pagamento',refunded:'Registrar estorno'})[s]+'</button>').join('')||'<span class="admin-muted">Não há transições disponíveis para este status.</span>';
- $('[data-payment-transition]').forEach(btn=>btn.addEventListener('click',()=>transitionPayment(payment.id,btn.dataset.paymentTransition)));
+ $$('[data-payment-transition]').forEach(btn=>btn.addEventListener('click',()=>transitionPayment(payment.id,btn.dataset.paymentTransition)));
  openModal('payment-edit-modal');
 }
 $('#payment-edit-form').addEventListener('submit',async e=>{
