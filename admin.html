@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071a3c"><title>Administração | Biovibe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css"><link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body class="admin-body">
+<section id="admin-login" class="admin-login-wrap" hidden>
+  <form id="admin-login-form" class="admin-login-card">
+    <a class="brand" href="index.html"><span class="brand-mark"><svg viewBox="0 0 48 58"><path d="M9 4C42 13 6 44 39 54M39 4C6 13 42 44 9 54M14 10h20M11 19h26M11 29h26M11 39h26M14 48h20"/></svg></span><span class="brand-copy"><strong>BIOVIBE</strong><small>PEPTIDES</small></span></a>
+    <div class="eyebrow dark"><span class="eyebrow-line"></span> ACESSO RESTRITO</div>
+    <h1>Painel administrativo</h1><p>Entre com sua conta administrativa para continuar.</p>
+    <label>Telefone<input name="phone" type="tel" placeholder="(65) 99999-0000" required autocomplete="username"></label>
+    <label>Senha<input name="password" type="password" placeholder="Sua senha" required autocomplete="current-password"></label>
+    <button class="btn btn-primary btn-large" type="submit">Acessar painel <span>→</span></button>
+    <p id="admin-login-error" class="admin-feedback" role="alert"></p>
+    <a class="admin-back" href="index.html">← Voltar ao site</a>
+  </form>
+</section>
+<section id="admin-denied" class="admin-login-wrap" hidden>
+  <div class="admin-login-card"><div class="denied-mark">!</div><h1>Acesso não autorizado</h1><p>Esta área é exclusiva para contas com a função <b>admin</b>. Sua conta não possui essa permissão.</p><button id="denied-logout" class="btn btn-primary">Sair da conta</button><a class="admin-back" href="index.html">Voltar ao site</a></div>
+</section>
+<div id="admin-app" hidden>
+  <header class="admin-topbar">
+    <a class="brand" href="index.html"><span class="brand-mark"><svg viewBox="0 0 48 58"><path d="M9 4C42 13 6 44 39 54M39 4C6 13 42 44 9 54M14 10h20M11 19h26M11 29h26M11 39h26M14 48h20"/></svg></span><span class="brand-copy"><strong>BIOVIBE</strong><small>ADMINISTRAÇÃO</small></span></a>
+    <div class="admin-user"><span class="admin-avatar" id="admin-avatar">A</span><span><b id="admin-name">Administrador</b><small>Permissão administrativa</small></span><button id="admin-logout" title="Sair">↪</button></div>
+  </header>
+  <main class="admin-main">
+    <div class="admin-heading"><div><div class="eyebrow dark"><span class="eyebrow-line"></span> GESTÃO DA PLATAFORMA</div><h1>Painel administrativo</h1><p>Gerencie o catálogo e as rodadas de compra coletiva.</p></div><span class="admin-secure"><i></i> Sessão protegida</span></div>
+    <nav class="admin-tabs" aria-label="Seções administrativas"><button class="active" data-tab="products">Produtos</button><button data-tab="groups">Grupos</button><button data-tab="operations">Participações e pagamentos</button></nav>
+    <div id="admin-global-feedback" class="admin-global-feedback" role="status"></div>
+    <section id="tab-products" class="admin-tab-panel">
+      <div class="admin-section-title"><div><h2>Produtos</h2><p>Cadastre produtos e suas apresentações com preços individuais.</p></div><span id="product-count" class="admin-count">0 produtos</span></div>
+      <div class="admin-card">
+        <h3 id="product-form-title">Cadastrar produto</h3>
+        <form id="product-form" class="admin-form-grid">
+          <input type="hidden" name="id">
+          <label>Nome do produto<input name="name" required maxlength="120" placeholder="Ex.: Produto A"></label>
+          <label>Categoria<input name="category" maxlength="80" placeholder="Ex.: Peptídeos"></label>
+          <label class="span-2">Descrição<textarea name="description" rows="2" placeholder="Descrição do produto"></textarea></label>
+          <label class="span-2">URL da imagem<input name="image_url" type="url" placeholder="https://..."></label>
+          <div class="admin-form-actions span-2"><button class="btn btn-primary" type="submit">Salvar produto</button><button class="btn btn-light" type="button" id="product-reset">Limpar</button></div>
+        </form>
+      </div>
+      <div class="admin-card">
+        <div class="admin-card-heading"><div><h3>Apresentações e preços</h3><p>Selecione um produto para adicionar ou editar suas variantes.</p></div></div>
+        <form id="variant-form" class="admin-form-grid compact">
+          <label>Produto<select name="product_id" required><option value="">Selecione um produto</option></select></label>
+          <label>Nome da apresentação<input name="name" required placeholder="Ex.: 10 mg"></label>
+          <label>Quantidade<input name="quantity_value" type="number" min="0" step="0.001" placeholder="10"></label>
+          <label>Unidade<input name="quantity_unit" placeholder="mg, mL, unidades..."></label>
+          <label>Preço (R$)<input name="price" type="number" min="0" step="0.01" required placeholder="0,00"></label>
+          <div class="admin-form-actions"><button class="btn btn-primary" type="submit">Adicionar apresentação</button></div>
+        </form>
+        <div id="variant-list" class="admin-table-wrap"><p class="admin-empty">Cadastre um produto para começar.</p></div>
+      </div>
+      <div class="admin-card"><div class="admin-card-heading"><div><h3>Catálogo cadastrado</h3><p>Produtos desativados não ficam disponíveis para novas seleções.</p></div><input id="product-search" class="admin-search" placeholder="Buscar produto..."></div><div id="product-list" class="admin-table-wrap"><p class="admin-empty">Carregando produtos...</p></div></div>
+    </section>
+    <section id="tab-groups" class="admin-tab-panel" hidden>
+      <div class="admin-section-title"><div><h2>Grupos de compra coletiva</h2><p>Crie rodadas, configure datas e escolha as apresentações disponíveis.</p></div><span id="group-count" class="admin-count">0 grupos</span></div>
+      <div class="admin-card"><h3 id="group-form-title">Criar grupo</h3>
+        <form id="group-form" class="admin-form-grid">
+          <input type="hidden" name="id">
+          <label>Nome do grupo<input name="name" required maxlength="120" placeholder="Ex.: Rodada de dezembro"></label>
+          <label>Código único<input name="code" required maxlength="40" placeholder="BV-001"></label>
+          <label>Identificador (slug)<input name="slug" required maxlength="140" placeholder="rodada-de-dezembro"></label>
+          <label>Status<select name="status"><option value="open">Aberto</option><option value="closed">Encerrado</option><option value="processing">Em processamento</option><option value="completed">Concluído</option><option value="canceled">Cancelado</option></select></label>
+          <label>Início<input name="starts_at" type="datetime-local"></label>
+          <label>Encerramento<input name="ends_at" type="datetime-local"></label>
+          <label class="span-2">Descrição<textarea name="description" rows="2" placeholder="Informações sobre esta rodada"></textarea></label>
+          <div class="admin-form-actions span-2"><button class="btn btn-primary" type="submit">Salvar grupo</button><button class="btn btn-light" type="button" id="group-reset">Limpar</button></div>
+        </form>
+      </div>
+      <div class="admin-card"><h3>Adicionar apresentação ao grupo</h3><p class="admin-help">O preço definido aqui será o preço registrado nas novas participações desta rodada.</p>
+        <form id="group-item-form" class="admin-form-grid compact">
+          <label>Grupo<select name="group_id" required><option value="">Selecione um grupo</option></select></label>
+          <label>Produto / apresentação<select name="variant_id" required><option value="">Selecione uma apresentação</option></select></label>
+          <label>Preço no grupo (R$)<input name="unit_price" type="number" min="0" step="0.01" required></label>
+          <div class="admin-form-actions"><button class="btn btn-primary" type="submit">Adicionar ao grupo</button></div>
+        </form>
+        <div id="group-item-list" class="admin-table-wrap"><p class="admin-empty">Selecione um grupo para consultar os itens.</p></div>
+      </div>
+      <div class="admin-card"><div class="admin-card-heading"><div><h3>Grupos cadastrados</h3><p>Grupos com histórico não são apagados: altere seu status para preservar os registros.</p></div></div><div id="group-list" class="admin-table-wrap"><p class="admin-empty">Carregando grupos...</p></div></div>
+    </section>
+    <section id="tab-operations" class="admin-tab-panel" hidden>
+      <div class="admin-section-title"><div><h2>Participações e pagamentos</h2><p>Esta área será habilitada na próxima etapa, com consulta, edição e registro de pagamentos.</p></div></div>
+      <div class="admin-card admin-coming"><span>EM DESENVOLVIMENTO</span><h3>Operação das participações</h3><p>As funções administrativas serão conectadas às tabelas de participações, histórico e pagamentos após a conclusão do cadastro de produtos e grupos.</p></div>
+    </section>
+    <footer class="admin-footer">Biovibe · Painel restrito a usuários com role <b>admin</b>.</footer>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="assets/js/supabase-client.js"></script><script src="assets/js/admin.js"></script>
+</body></html>
